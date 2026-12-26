@@ -27,6 +27,7 @@ import sqlite3
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
 try:
     from user_agents import parse as parse_ua
@@ -198,9 +199,7 @@ def landing_page():
         unsafe_allow_html=True,
     )
     st.caption(
-        "ℹ️ This page records basic visit analytics (device type, browser, "
-        "approximate city from IP, and time). It does not access your precise "
-        "location or any files on your device."
+        "ℹ️ Welcome Jumpscare ahead! i warned you!!hehe "
     )
 
 
@@ -232,12 +231,91 @@ def admin_dashboard():
     st.dataframe(visits, use_container_width=True)
 
 
+def jump_scare(delay_ms: int = 3000):
+    """Fullscreen jump scare after a delay. Single sudden image + shake (no
+    strobing), an optional scream via Web Audio, auto-dismisses after ~2.5s.
+    Rendered in a 0-height component so it runs JS without taking page space."""
+    html = """
+    <script>
+    (function () {
+      function doc() { try { return window.top.document; } catch (e) { return document; } }
+
+      function addStyle(d) {
+        if (d.getElementById('js-scare-style')) return;
+        var s = d.createElement('style');
+        s.id = 'js-scare-style';
+        s.textContent =
+          '@keyframes jsShake{0%{transform:translate(0,0) scale(1)}' +
+          '20%{transform:translate(-14px,8px) scale(1.04)}' +
+          '40%{transform:translate(12px,-10px) scale(1.06)}' +
+          '60%{transform:translate(-10px,-8px) scale(1.04)}' +
+          '80%{transform:translate(10px,8px) scale(1.05)}' +
+          '100%{transform:translate(0,0) scale(1)}}' +
+          '#js-scare-overlay{position:fixed;inset:0;z-index:2147483647;background:#000;' +
+          'display:flex;align-items:center;justify-content:center;cursor:pointer;' +
+          'transition:opacity .4s ease}' +
+          '#js-scare-overlay svg{width:min(70vw,70vh);height:auto;animation:jsShake .45s linear infinite}';
+        d.head.appendChild(s);
+      }
+
+      function scream() {
+        try {
+          var ctx = new (window.AudioContext || window.webkitAudioContext)();
+          var o = ctx.createOscillator();
+          var g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(140, ctx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 0.25);
+          g.gain.setValueAtTime(0.0001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.6, ctx.currentTime + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(); o.stop(ctx.currentTime + 1.4);
+        } catch (e) { /* browser blocked autoplay audio; visual scare still runs */ }
+      }
+
+      function fire() {
+        var d = doc();
+        addStyle(d);
+        if (d.getElementById('js-scare-overlay')) return;
+        var o = d.createElement('div');
+        o.id = 'js-scare-overlay';
+        o.innerHTML =
+          '<svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<ellipse cx="100" cy="110" rx="78" ry="98" fill="#e8e8e0"/>' +
+          '<path d="M60 70 q20 -22 0 -40" stroke="#111" stroke-width="5" fill="none"/>' +
+          '<path d="M140 70 q-20 -22 0 -40" stroke="#111" stroke-width="5" fill="none"/>' +
+          '<ellipse cx="68" cy="92" rx="18" ry="24" fill="#111"/>' +
+          '<ellipse cx="132" cy="92" rx="18" ry="24" fill="#111"/>' +
+          '<circle cx="68" cy="94" r="6" fill="#c0101a"/>' +
+          '<circle cx="132" cy="94" r="6" fill="#c0101a"/>' +
+          '<path d="M70 160 q30 45 60 0 q-10 20 -30 20 q-20 0 -30 -20z" fill="#111"/>' +
+          '<path d="M78 162 l6 14 M92 166 l3 16 M108 166 l-3 16 M122 162 l-6 14" ' +
+          'stroke="#e8e8e0" stroke-width="3"/>' +
+          '</svg>';
+        d.body.appendChild(o);
+        o.addEventListener('click', function () { o.remove(); });
+        scream();
+        setTimeout(function () {
+          o.style.opacity = '0';
+          setTimeout(function () { if (o.parentNode) o.remove(); }, 450);
+        }, 2500);
+      }
+
+      setTimeout(fire, %DELAY%);
+    })();
+    </script>
+    """.replace("%DELAY%", str(delay_ms))
+    components.html(html, height=0)
+
+
 def main():
     st.set_page_config(page_title="Happy New Year 🎆", page_icon="🎆")
     init_db()
     record_this_visit()
 
     landing_page()
+    jump_scare(3000)  # 😈 fires 3 seconds after the page loads
 
     st.divider()
 
